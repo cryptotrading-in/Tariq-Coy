@@ -477,6 +477,10 @@ async function handle(request, env) {
       const rows = await env.DB.prepare("SELECT force_no, rank, name, '' AS remarks FROM employees WHERE active=1").all();
       return json({ rows: rankFromForceSort(rows.results || []).map((r, i) => ({ sr_no: i + 1, ...r })) });
     }
+    if (report === "nominal-role-living") {
+      const rows = await env.DB.prepare("SELECT force_no, rank, name, CASE WHEN living_status='IN' THEN 'IN' WHEN living_status='OUT' THEN 'OUT' ELSE '' END AS living_status, '' AS remarks FROM employees WHERE active=1").all();
+      return json({ rows: rankFromForceSort(rows.results || []).map((r, i) => ({ sr_no: i + 1, ...r })) });
+    }
     if (report === "driving-license") {
       const rows = await env.DB.prepare("SELECT force_no, rank, name, driving_license FROM employees WHERE active=1").all();
       return json({ rows: rankFromForceSort(rows.results || []).map((r, i) => ({ sr_no: i + 1, ...r })) });
