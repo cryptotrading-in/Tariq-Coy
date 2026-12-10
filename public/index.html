@@ -482,6 +482,69 @@
  .tablewrap{width:100%;max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
  .tablewrap table{width:max-content;min-width:100%}
 }
+
+
+/* Sapphire employee cards: compact rank, force number and living-status accents */
+.employee-card{
+  background:linear-gradient(120deg,#285DA8 0%,#204B87 100%);
+  border-color:#3D70B5;
+  color:#fff;
+  box-shadow:inset 0 1px #ffffff18,0 3px 9px #071a3520;
+}
+.employee-card:hover{
+  background:linear-gradient(120deg,#3068B6 0%,#245493 100%);
+  border-color:#6794CE;
+  box-shadow:0 5px 14px #071a3538;
+}
+.employee-card:focus-visible{outline-color:#A9D2FF}
+.employee-name{color:#FFFFFF}
+.employee-meta{color:#E1ECFA}
+.employee-rank{
+  padding:3px 6px;
+  border-radius:5px;
+  background:#DCEBFA;
+  color:#204B7D;
+  border:1px solid #C4DCF4;
+  font-size:10px;
+  font-weight:850;
+}
+.employee-force{color:#FFE3A0;font-weight:750}
+.employee-status{
+  padding:3px 6px;
+  border-radius:5px;
+  font-size:9px;
+  line-height:1.1;
+  font-weight:850;
+}
+.employee-status-in{
+  background:#DDF5E8;
+  color:#176B49;
+  border:1px solid #B9E6CC;
+}
+.employee-status-out{
+  background:#FFF0C7;
+  color:#805600;
+  border:1px solid #F2D98F;
+}
+.employee-status-unset{
+  background:#F0E8FF;
+  color:#65449A;
+  border:1px solid #DCCBFA;
+}
+.employee-arrow{background:#173F73;color:#EAF3FF}
+.employee-card:hover .employee-arrow{background:#DCEBFA;color:#204B7D}
+.employee-insignia{
+  background:linear-gradient(145deg,#E6F0FC,#C8DCF3);
+  border-color:#B4CDE9;
+  color:#244B78;
+  box-shadow:inset 0 1px #ffffffa8;
+}
+.employee-insignia svg{filter:drop-shadow(0 1px 1px #17385b24)}
+@media(max-width:440px){
+  .employee-status{padding:3px 5px;font-size:8px}
+  .employee-rank{padding:3px 5px;font-size:9px}
+}
+
 </style></head><body><div id="app"><div id="app-loading" role="status" aria-live="polite"><div class="loading-card"><div class="loading-emblem" aria-hidden="true">TC</div><div class="loading-title">TARIQ COY</div><div class="loading-subtitle">Personnel Record Management System</div><div class="loading-track" aria-hidden="true"></div></div></div></div>
 <script>
 const $=s=>document.querySelector(s);let user=null,employees=[],page="Dashboard",month=new Date().toISOString().slice(0,7);
