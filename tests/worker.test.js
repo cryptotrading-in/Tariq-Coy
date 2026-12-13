@@ -142,7 +142,7 @@ test("logout revokes the current session and clears the session cookie", async (
 });
 
 
-test("Account receipt defaults payment date automatically and records Account method", async () => {
+test("Bank Transfer receipt defaults payment date automatically and records Bank Transfer method", async () => {
   const collectionId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
   const env = testEnv({
     authenticated: true,
@@ -161,18 +161,18 @@ test("Account receipt defaults payment date automatically and records Account me
       "Origin": "https://tariq.example",
       "Cookie": "__Host-tariq_session=test-session-token",
     },
-    body: JSON.stringify({ payment_method: "Account" }),
+    body: JSON.stringify({ payment_method: "Bank Transfer" }),
   }), env);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, message: "Full payment marked received." });
   const receiptBatch = env.__calls.find(call => call.batch)?.batch;
   assert.ok(receiptBatch);
   assert.match(receiptBatch[0].values[0], /^\d{4}-\d{2}-\d{2}$/);
-  assert.equal(receiptBatch[0].values[1], "Account");
-  assert.equal(receiptBatch[1].values[2], "Account");
+  assert.equal(receiptBatch[0].values[1], "Bank Transfer");
+  assert.equal(receiptBatch[1].values[2], "Bank Transfer");
 });
 
-test("receive endpoint only accepts Cash or Account", async () => {
+test("receive endpoint only accepts Cash or Bank Transfer", async () => {
   const response = await worker.fetch(new Request("https://tariq.example/api/collections/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/receive", {
     method: "POST",
     headers: {
@@ -180,10 +180,10 @@ test("receive endpoint only accepts Cash or Account", async () => {
       "Origin": "https://tariq.example",
       "Cookie": "__Host-tariq_session=test-session-token",
     },
-    body: JSON.stringify({ payment_method: "Bank Transfer" }),
+    body: JSON.stringify({ payment_method: "Other" }),
   }), testEnv({ authenticated: true }));
   assert.equal(response.status, 400);
-  assert.deepEqual(await response.json(), { error: "Choose Cash or Account." });
+  assert.deepEqual(await response.json(), { error: "Choose Cash or Bank Transfer." });
 });
 
 test("receipt reversal endpoint requires an authenticated administrator", async () => {
