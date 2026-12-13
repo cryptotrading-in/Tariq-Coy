@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker.js";
 
-function testEnv({ authenticated = false, employee = null, loginUser = null, bootstrapSecret } = {}) {
+function testEnv({ authenticated = false, employee = null, loginUser = null, collection = null, bootstrapSecret } = {}) {
   const calls = [];
   const env = {
     __calls: calls,
@@ -11,6 +11,8 @@ function testEnv({ authenticated = false, employee = null, loginUser = null, boo
         let values = [];
         return {
           bind(...args) { values = args; return this; },
+          get sql() { return sql; },
+          get values() { return values; },
           async first() {
             if (sql.includes("SELECT 1 AS ok")) return { ok: 1 };
             if (authenticated && sql.includes("FROM auth_sessions s JOIN app_users")) {
@@ -18,11 +20,16 @@ function testEnv({ authenticated = false, employee = null, loginUser = null, boo
             }
             if (sql.includes("SELECT * FROM app_users WHERE username=? AND active=1")) return loginUser;
             if (employee && sql.includes("FROM employees WHERE id=? AND active=1")) return employee;
+            if (collection && sql.includes("SELECT * FROM monthly_collections WHERE id=?")) return collection;
             return null;
           },
           async all() { return { results: [] }; },
           async run() { calls.push({ sql, values }); return { meta: { changes: 1 } }; },
         };
+      },
+      async batch(statements) {
+        calls.push({ batch: statements.map(statement => ({ sql: statement.sql, values: statement.values })) });
+        return statements.map(() => ({ meta: { changes: 1 } }));
       },
     },
   };
@@ -132,6 +139,37 @@ test("logout revokes the current session and clears the session cookie", async (
   assert.equal(response.status, 200);
   assert.match(response.headers.get("set-cookie"), /Max-Age=0/);
   assert.ok(env.__calls.some(x => x.sql.includes("UPDATE auth_sessions SET revoked_at")));
+});
+
+
+test("Account receipt defaults payment date automatically and records Account method", async () => {
+  const collectionId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+  const env = testEnv({
+    authenticated: true,
+    collection: {
+      id: collectionId,
+      employee_id: "employee-1",
+      month_key: "2026-10",
+      total_due: 7000,
+      payment_status: "PENDING",
+    },
+  });
+  const response = await worker.fetch(new Request("https://tariq.example/api/collections/" + collectionId + "/receive", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Origin": "https://tariq.example",
+      "Cookie": "__Host-tariq_session=test-session-token",
+    },
+    body: JSON.stringify({ payment_method: "Account" }),
+  }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, message: "Full payment marked received." });
+  const receiptBatch = env.__calls.find(call => call.batch)?.batch;
+  assert.ok(receiptBatch);
+  assert.match(receiptBatch[0].values[0], /^\\d{4}-\\d{2}-\\d{2}$/);
+  assert.equal(receiptBatch[0].values[1], "Account");
+  assert.equal(receiptBatch[1].values[2], "Account");
 });
 
 test("receipt reversal endpoint requires an authenticated administrator", async () => {
