@@ -409,9 +409,10 @@ async function handle(request, env) {
   if (receiveMatch && request.method === "POST") {
     if (!requireAdmin(user)) return json({ error: "Administrator permission required" }, 403);
     let body; try { body = await readJson(request); } catch { return json({ error: "Invalid JSON request" }, 400); }
-    const paymentDate = body.payment_date;
+    // The operator only chooses Cash or Bank Transfer. Record today automatically; no date input is part of this flow.
+    const paymentDate = new Date().toISOString().slice(0, 10);
     const paymentMethod = String(body.payment_method || "");
-    if (!validDate(paymentDate) || !["Cash", "Bank Transfer", "Other"].includes(paymentMethod)) return json({ error: "Payment date and a valid payment method are required." }, 400);
+    if (!["Cash", "Bank Transfer"].includes(paymentMethod)) return json({ error: "Choose Cash or Bank Transfer." }, 400);
     if (Object.prototype.hasOwnProperty.call(body, "amount")) return json({ error: "Partial payments are not supported. The full due amount is received only." }, 400);
     const id = receiveMatch[1];
     const record = await env.DB.prepare("SELECT * FROM monthly_collections WHERE id=?").bind(id).first();
