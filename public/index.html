@@ -687,7 +687,7 @@ function leaveForm(id){appView={type:"leaveForm",page:"Dashboard",id};layout(tit
 async function collection(){
  let d=await api("/collections?month="+month),rows=d.collections||[];
  const byId=new Map(rows.map(r=>[r.employee_id,r]));
- const sorted=rankSorted(employees);
+ const sorted=rankSorted(d.employees||[]);
  const paid=sorted.filter(e=>byId.get(e.id)?.payment_status==="PAID").length;
  const received=sorted.reduce((sum,e)=>{const r=byId.get(e.id);return sum+(r&&r.payment_status==="PAID"?Number(r.total_due||0):0)},0);
  const cashReceived=sorted.reduce((sum,e)=>{const r=byId.get(e.id);return sum+(r&&r.payment_status==="PAID"&&r.payment_method==="Cash"?Number(r.total_due||0):0)},0);
@@ -720,8 +720,9 @@ async function collection(){
  }
 }
 async function openCollectionPopup(employeeId){
- const employee=employees.find(e=>e.id===employeeId);if(!employee)return;
- let d=await api("/collections?month="+month),record=(d.collections||[]).find(r=>r.employee_id===employeeId)||null,initialError="";
+ let d=await api("/collections?month="+month);
+ const employee=(d.employees||[]).find(e=>e.id===employeeId);if(!employee)return;
+ let record=(d.collections||[]).find(r=>r.employee_id===employeeId)||null,initialError="";
  if(!record&&["IN","OUT"].includes(employee.living_status)){try{await post("/collections",{employee_id:employeeId,month_key:month,leave_days:0});d=await api("/collections?month="+month);record=(d.collections||[]).find(r=>r.employee_id===employeeId)||null}catch(e){initialError=e.message}}
  const host=document.createElement("div");host.id="collection-modal";host.className="modalback collection-payment-backdrop";
  let selectedPaymentMethod=record?.payment_method==="Bank Transfer"?"Bank Transfer":"Cash";
