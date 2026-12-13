@@ -172,6 +172,20 @@ test("Account receipt defaults payment date automatically and records Account me
   assert.equal(receiptBatch[1].values[2], "Account");
 });
 
+test("receive endpoint only accepts Cash or Account", async () => {
+  const response = await worker.fetch(new Request("https://tariq.example/api/collections/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/receive", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Origin": "https://tariq.example",
+      "Cookie": "__Host-tariq_session=test-session-token",
+    },
+    body: JSON.stringify({ payment_method: "Bank Transfer" }),
+  }), testEnv({ authenticated: true }));
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "Choose Cash or Account." });
+});
+
 test("receipt reversal endpoint requires an authenticated administrator", async () => {
   const response = await worker.fetch(new Request("https://tariq.example/api/collections/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/reverse", {
     method: "POST",
