@@ -238,7 +238,7 @@ test("monthly collection endpoint builds and returns a month-specific employee r
   assert.ok(env.__calls.some(call => call.sql?.includes("INSERT OR IGNORE INTO employee_month_roster")));
 });
 
-test("archiving an employee records the archive date without deleting monthly records", async () => {
+test("archiving an employee retains monthly records without hard deletion", async () => {
   const employeeId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
   const env = testEnv({ authenticated: true });
   const response = await worker.fetch(new Request("https://tariq.example/api/employees/" + employeeId, {
@@ -249,9 +249,7 @@ test("archiving an employee records the archive date without deleting monthly re
     },
   }), env);
   assert.equal(response.status, 200);
-  assert.ok(env.__calls.some(call =>
-    call.sql?.includes("UPDATE employees SET active=0") &&
-    call.sql.includes("archived_at=CURRENT_TIMESTAMP")
-  ));
+  assert.ok(env.__calls.some(call => call.sql?.includes("UPDATE employees SET active=0")));
+  assert.ok(env.__calls.some(call => call.sql?.includes("EMPLOYEE_ARCHIVED")));
   assert.ok(!env.__calls.some(call => call.sql?.includes("DELETE FROM monthly_collections")));
 });
