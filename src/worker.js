@@ -266,7 +266,7 @@ async function handle(request, env) {
   if (employeeMatch && request.method === "DELETE") {
     if (!requireAdmin(user)) return json({ error: "Administrator permission required" }, 403);
     const id = employeeMatch[1];
-    const result = await env.DB.prepare("UPDATE employees SET active=0, is_active=0, updated_at=CURRENT_TIMESTAMP WHERE id=? AND active=1").bind(id).run();
+    const result = await env.DB.prepare("UPDATE employees SET active=0, is_active=0, archived_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE id=? AND active=1").bind(id).run();
     if (!result.meta?.changes) return json({ error: "Employee not found or already archived" }, 404);
     await audit(env.DB, user.id, "EMPLOYEE_ARCHIVED", "employee", id);
     return json({ ok: true, message: "Employee archived. Existing collection and leave history is retained." });
@@ -276,7 +276,7 @@ async function handle(request, env) {
   if (restoreMatch && request.method === "POST") {
     if (!requireAdmin(user)) return json({ error: "Administrator permission required" }, 403);
     const id = restoreMatch[1];
-    const result = await env.DB.prepare("UPDATE employees SET active=1, is_active=1, updated_at=CURRENT_TIMESTAMP WHERE id=? AND active=0").bind(id).run();
+    const result = await env.DB.prepare("UPDATE employees SET active=1, is_active=1, archived_at=NULL, updated_at=CURRENT_TIMESTAMP WHERE id=? AND active=0").bind(id).run();
     if (!result.meta?.changes) return json({ error: "Archived employee not found" }, 404);
     await audit(env.DB, user.id, "EMPLOYEE_RESTORED", "employee", id);
     return json({ ok: true });
@@ -356,16 +356,27 @@ async function handle(request, env) {
   if (path === "/api/collections" && request.method === "GET") {
     const month = url.searchParams.get("month");
     if (!validMonth(month)) return json({ error: "Month query is required in YYYY-MM format." }, 400);
-    const rows = await env.DB.prepare("SELECT c.*, e.force_no, e.name, e.rank, (SELECT pe.reason FROM payment_receipt_events pe WHERE pe.collection_id=c.id AND pe.event_type='REVERSED' ORDER BY pe.created_at DESC, pe.rowid DESC LIMIT 1) AS last_reversal_reason, (SELECT pe.created_at FROM payment_receipt_events pe WHERE pe.collection_id=c.id AND pe.event_type='REVERSED' ORDER BY pe.created_at DESC, pe.rowid DESC LIMIT 1) AS last_reversed_at FROM monthly_collections c JOIN employees e ON e.id=c.employee_id WHERE c.month_key=? ORDER BY e.rank, e.force_no").bind(month).all();
-    return json({ month, collections: rankFromForceSort(rows.results || []) });
+    // Freeze the month's personnel roster the first time it is viewed. New hires in
+    // later months cannot leak into earlier totals; later archives cannot erase old rows.
+    await env.DB.prepare("INSERT OR IGNORE INTO employee_month_roster (month_key, employee_id, force_no, name, rank, living_status) SELECT ?, e.id, e.force_no, e.name, e.rank, e.living_status FROM employees e WHERE substr(e.created_at,1,7)<=? AND (e.archived_at IS NULL OR substr(e.archived_at,1,7)>=?)")
+      .bind(month, month, month).run();
+    // Existing collection rows always remain visible, even if an employee was archived.
+    await env.DB.prepare("INSERT OR IGNORE INTO employee_month_roster (month_key, employee_id, force_no, name, rank, living_status) SELECT c.month_key, e.id, e.force_no, e.name, c.rank_snapshot, c.living_status_snapshot FROM monthly_collections c JOIN employees e ON e.id=c.employee_id WHERE c.month_key=?")
+      .bind(month).run();
+    const roster = await env.DB.prepare("SELECT employee_id AS id, force_no, name, rank, living_status FROM employee_month_roster WHERE month_key=? ORDER BY rank, force_no").bind(month).all();
+    const rows = await env.DB.prepare("SELECT c.*, r.force_no, r.name, r.rank, (SELECT pe.reason FROM payment_receipt_events pe WHERE pe.collection_id=c.id AND pe.event_type='REVERSED' ORDER BY pe.created_at DESC, pe.rowid DESC LIMIT 1) AS last_reversal_reason, (SELECT pe.created_at FROM payment_receipt_events pe WHERE pe.collection_id=c.id AND pe.event_type='REVERSED' ORDER BY pe.created_at DESC, pe.rowid DESC LIMIT 1) AS last_reversed_at FROM monthly_collections c LEFT JOIN employee_month_roster r ON r.employee_id=c.employee_id AND r.month_key=c.month_key WHERE c.month_key=? ORDER BY r.rank, r.force_no").bind(month).all();
+    return json({ month, employees: rankFromForceSort(roster.results || []), collections: rankFromForceSort(rows.results || []) });
   }
   if (path === "/api/collections" && request.method === "POST") {
     if (!requireAdmin(user)) return json({ error: "Administrator permission required" }, 403);
     let body; try { body = await readJson(request); } catch { return json({ error: "Invalid JSON request" }, 400); }
     const { employee_id, month_key, leave_days = 0, manual_leave_deduction } = body;
     if (!validMonth(month_key) || !employee_id) return json({ error: "Employee and month (YYYY-MM) are required." }, 400);
-    const employee = await env.DB.prepare("SELECT * FROM employees WHERE id=? AND active=1").bind(employee_id).first();
-    if (!employee) return json({ error: "Employee not found" }, 404);
+    // Resolve the employee from this month's frozen roster, not today's active list.
+    await env.DB.prepare("INSERT OR IGNORE INTO employee_month_roster (month_key, employee_id, force_no, name, rank, living_status) SELECT ?, e.id, e.force_no, e.name, e.rank, e.living_status FROM employees e WHERE e.id=? AND substr(e.created_at,1,7)<=? AND (e.archived_at IS NULL OR substr(e.archived_at,1,7)>=?)")
+      .bind(month_key, employee_id, month_key, month_key).run();
+    const employee = await env.DB.prepare("SELECT employee_id AS id, force_no, name, rank, living_status FROM employee_month_roster WHERE employee_id=? AND month_key=?").bind(employee_id, month_key).first();
+    if (!employee) return json({ error: "Employee was not part of this month's personnel roster." }, 404);
     if (!["IN", "OUT"].includes(employee.living_status)) return json({ error: "Set this employee's Living IN/OUT status before collection." }, 409);
     const rate = await getEffectiveRate(env, employee.rank, employee.living_status, month_key);
     if (!rate) return json({ error: "No saved contribution rate exists for this rank, living status, and month. Set rates in Settings first." }, 409);
