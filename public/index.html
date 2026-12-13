@@ -482,6 +482,47 @@
  .tablewrap{width:100%;max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
  .tablewrap table{width:max-content;min-width:100%}
 }
+
+/* Collection payment popup — scoped visual refresh */
+.collection-payment-backdrop{background:rgba(10,27,43,.68);backdrop-filter:blur(5px);padding:18px}
+.collection-payment-modal.modal{width:min(550px,100%);max-height:min(92vh,820px);padding:22px 23px 18px;border:1px solid #d9e4ed;border-radius:20px;background:linear-gradient(155deg,#fff 0%,#f8fbff 58%,#f4fbf7 100%);box-shadow:0 28px 85px rgba(7,25,42,.32);overflow:auto}
+.collection-payment-modal h2{color:#172f48;font-size:21px!important;font-weight:850;letter-spacing:-.035em;line-height:1.25;overflow-wrap:anywhere}
+.collection-payment-modal>.muted:first-of-type{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 18px;color:#4a6279;font-size:10px;font-weight:750}
+.collection-payment-modal .fieldrow{gap:12px;margin:0 0 16px}
+.collection-payment-modal label{color:#536a7e;font-size:10px;font-weight:800;letter-spacing:.025em}
+.collection-payment-modal input{height:43px;padding:0 12px;border:1px solid #d8e3ec;border-radius:10px;background:#fff;color:#19364e;font-size:14px;font-weight:750;font-variant-numeric:tabular-nums;outline:none;transition:border-color .18s,box-shadow .18s}
+.collection-payment-modal input:focus{border-color:#6ba98d;box-shadow:0 0 0 3px rgba(45,138,103,.13)}
+.collection-payment-modal input:disabled{background:#f2f5f8;color:#718096}
+.collection-payment-modal .amountline{align-items:center;padding:11px 10px;border:0;border-bottom:1px solid #edf1f5;background:#fff;color:#5c7185;font-size:12px;font-weight:650}
+.collection-payment-modal .amountline b{color:#243f56;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.collection-payment-modal .amountline.total{margin-top:5px;padding:14px 13px;border:1px solid #c9e5d5;border-radius:10px;background:linear-gradient(110deg,#e4f7ec,#eaf1ff);color:#234d42;font-size:13px;font-weight:850}
+.collection-payment-modal .amountline.total span:last-child{color:#126b4e;font-size:22px;font-weight:900;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.collection-method{margin:18px 0 13px}
+.collection-method-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px;color:#304b62;font-size:11px;font-weight:850}
+.collection-method-head small{color:#8998a5;font-size:9px;font-weight:600}
+.collection-method-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.collection-method-choice{display:flex;align-items:center;gap:10px;min-width:0;padding:12px;border:1px solid #dce5ec;border-radius:12px;background:linear-gradient(145deg,#fff,#f7f9fc);color:#536b80;text-align:left;cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s,transform .18s}
+.collection-method-choice:hover{transform:translateY(-1px);border-color:#a9c9ba}
+.collection-method-choice .method-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:#edf2f8;color:#56738d;font-size:15px;font-weight:900}
+.collection-method-choice .method-copy{display:grid;gap:3px;min-width:0}
+.collection-method-choice strong{color:#2b465d;font-size:12px;font-weight:850}
+.collection-method-choice small{color:#8796a4;font-size:9px;font-weight:600}
+.collection-method-choice.selected[data-payment-method="Cash"]{border-color:#80c7a2;background:linear-gradient(145deg,#e7f8ee,#f7fcf9);box-shadow:inset 0 0 0 1px #b4e2c8,0 4px 12px rgba(31,126,83,.08)}
+.collection-method-choice.selected[data-payment-method="Cash"] .method-icon{background:#ccefdc;color:#176b4d}
+.collection-method-choice.selected[data-payment-method="Account"]{border-color:#9bb8e8;background:linear-gradient(145deg,#eaf1ff,#f8faff);box-shadow:inset 0 0 0 1px #c9d9f5,0 4px 12px rgba(58,101,170,.08)}
+.collection-method-choice.selected[data-payment-method="Account"] .method-icon{background:#d8e5fb;color:#315f9f}
+.collection-method-saved{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 12px;padding:12px 14px;border:1px solid #dce8ee;border-radius:11px;background:#f6f9fc;color:#62788c;font-size:11px;font-weight:700}
+.collection-method-saved strong{color:#23435c;font-size:12px}
+.collection-payment-modal #pop-note{min-height:18px;margin:12px 0 0;color:#8292a0;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.collection-payment-modal .modalactions{gap:9px;margin-top:18px;padding-top:15px;border-top:1px solid #e8eef2}
+.collection-payment-modal .modalactions .btn{min-height:40px;padding:0 15px;border-radius:10px;font-size:11px;font-weight:800;transition:transform .16s,box-shadow .16s}
+.collection-payment-modal .modalactions .btn:hover{transform:translateY(-1px)}
+.collection-payment-modal #pop-calc{border-color:#cbd8e7;background:linear-gradient(110deg,#edf3fc,#f5f0ff);color:#365b8b}
+.collection-payment-modal #pop-receive{border-color:#176b57;background:linear-gradient(135deg,#21835f,#145b45);color:#fff;box-shadow:0 5px 13px rgba(23,107,87,.2)}
+.collection-payment-modal #pop-reverse{border-color:#edc3c6;background:linear-gradient(110deg,#fff0f1,#ffe7e9);color:#a52f3c}
+.collection-payment-modal .modalactions .btn:disabled{opacity:.65;cursor:wait;transform:none}
+@media(max-width:560px){.collection-payment-backdrop{padding:10px}.collection-payment-modal.modal{max-height:94vh;padding:18px 16px 15px;border-radius:17px}.collection-payment-modal h2{font-size:19px!important}.collection-payment-modal .fieldrow{gap:9px}.collection-payment-modal label{font-size:9px}.collection-payment-modal input{height:41px;padding:0 9px;font-size:14px}.collection-payment-modal .amountline{padding:10px 8px;font-size:11px}.collection-payment-modal .amountline.total{padding:12px 10px}.collection-payment-modal .amountline.total span:last-child{font-size:20px}.collection-method-options{gap:8px}.collection-method-choice{gap:8px;padding:10px 8px}.collection-method-choice .method-icon{width:30px;height:30px;flex-basis:30px}.collection-method-choice strong{font-size:11px}.collection-method-choice small{font-size:8px}.collection-payment-modal .modalactions .btn{flex:1;min-width:0;padding:0 10px}}
+@media(prefers-reduced-motion:reduce){.collection-method-choice,.collection-payment-modal .modalactions .btn,.collection-payment-modal input{transition:none!important}}
 </style></head><body><div id="app"><div id="app-loading" role="status" aria-live="polite"><div class="loading-card"><div class="loading-emblem" aria-hidden="true">TC</div><div class="loading-title">TARIQ COY</div><div class="loading-subtitle">Personnel Record Management System</div><div class="loading-track" aria-hidden="true"></div></div></div></div>
 <script>
 const $=s=>document.querySelector(s);let user=null,employees=[],page="Dashboard",month=new Date().toISOString().slice(0,7);
@@ -639,19 +680,22 @@ async function openCollectionPopup(employeeId){
  const employee=employees.find(e=>e.id===employeeId);if(!employee)return;
  let d=await api("/collections?month="+month),record=(d.collections||[]).find(r=>r.employee_id===employeeId)||null,initialError="";
  if(!record&&["IN","OUT"].includes(employee.living_status)){try{await post("/collections",{employee_id:employeeId,month_key:month,leave_days:0});d=await api("/collections?month="+month);record=(d.collections||[]).find(r=>r.employee_id===employeeId)||null}catch(e){initialError=e.message}}
- const host=document.createElement("div");host.id="collection-modal";host.className="modalback";
+ const host=document.createElement("div");host.id="collection-modal";host.className="modalback collection-payment-backdrop";
+ let selectedPaymentMethod=record?.payment_method==="Account"?"Account":"Cash";
  function draw(){
   const r=record||{},isPaid=r.payment_status==="PAID";
-  host.innerHTML='<div class="modal" role="dialog" aria-modal="true"><h2>'+esc(employee.name)+(isPaid?' <span class="pill" style="font-size:10px;vertical-align:middle">Paid</span>':'')+'</h2><div class="muted">'+esc(employee.force_no)+' · '+esc(employee.rank)+' · '+esc(month)+'</div>'+
+  host.innerHTML='<div class="modal collection-payment-modal" role="dialog" aria-modal="true"><h2>'+esc(employee.name)+(isPaid?' <span class="pill" style="font-size:10px;vertical-align:middle">Paid</span>':'')+'</h2><div class="muted">'+esc(employee.force_no)+' · '+esc(employee.rank)+' · '+esc(month)+'</div>'+
   (!["IN","OUT"].includes(employee.living_status)?'<p class="muted">Pehle Employee record mein Living Status (IN/OUT) set karein.</p>':'')+
   '<div class="fieldrow"><label>Number of Leaves<input id="pop-leaves" type="number" min="0" max="'+daysInSelectedMonth()+'" value="'+(r.leave_days||0)+'" '+(isPaid?'disabled':'')+'></label><label>Leave Deduction (Rs)<input id="pop-manual" type="number" min="0" max="7000" step="1" placeholder="Auto calculate" value="'+(r.leave_deduction_mode==="manual"?money(r.leave_deduction):"")+'" '+(isPaid?'disabled':'')+'></label></div>'+
   '<div class="amountline"><span>Monthly Contribution</span><b>Rs '+money(r.contribution_total)+'</b></div>'+
   '<div class="amountline"><span>Leave Deduction</span><b>Rs '+money(r.leave_deduction)+'</b></div>'+
   '<div class="amountline"><span>Mess / Ration</span><b>Rs '+money(r.mess_amount)+'</b></div>'+
   '<div class="amountline total"><span>Total Amount</span><span>Rs '+money(r.total_due)+'</span></div>'+
+  (isPaid?'<div class="collection-method-saved"><span>Payment received via</span><strong>'+esc(r.payment_method||"Not recorded")+'</strong></div>':'<div class="collection-method"><div class="collection-method-head"><span>Payment Method</span><small>Select how payment was received</small></div><div class="collection-method-options"><button type="button" class="collection-method-choice '+(selectedPaymentMethod==="Cash"?"selected":"")+'" data-payment-method="Cash" aria-pressed="'+(selectedPaymentMethod==="Cash")+'"><span class="method-icon">₹</span><span class="method-copy"><strong>Cash</strong><small>Received in cash</small></span></button><button type="button" class="collection-method-choice '+(selectedPaymentMethod==="Account"?"selected":"")+'" data-payment-method="Account" aria-pressed="'+(selectedPaymentMethod==="Account")+'"><span class="method-icon">▤</span><span class="method-copy"><strong>Account</strong><small>Received in account</small></span></button></div></div>')+
   '<p class="muted" id="pop-note">'+(r&&r.last_reversal_reason?"Previous receipt reversed: "+esc(r.last_reversal_reason):(r?"Amount saved for this month.":esc(initialError||"Enter leave days and select Calculate Amount.")))+'</p><div class="modalactions"><button id="pop-close" class="btn">Close</button>'+
   (!isPaid?'<button id="pop-calc" class="btn">'+(r?'Update Amount':'Calculate Amount')+'</button>':'')+
   (r&&!isPaid?'<button id="pop-receive" class="btn primary">Receive</button>':'')+(isPaid?'<button id="pop-reverse" class="btn" style="border-color:#b42318;color:#b42318">Reverse Receipt</button>':'')+'</div></div>';
+  host.querySelectorAll("[data-payment-method]").forEach(button=>button.onclick=()=>{selectedPaymentMethod=button.dataset.paymentMethod;draw()});
   $("#pop-close").onclick=()=>host.remove();
   const calc=$("#pop-calc");if(calc)calc.onclick=async()=>{
    const leaves=Number($("#pop-leaves").value||0),manual=$("#pop-manual").value;
@@ -662,9 +706,9 @@ async function openCollectionPopup(employeeId){
    catch(e){const note=$("#pop-note");if(note)note.textContent=e.message;calc.disabled=false;calc.textContent=r?'Update Amount':'Calculate Amount'}
   };
   const receive=$("#pop-receive");if(receive)receive.onclick=async()=>{
-   const approved=await confirmAction({title:"Confirm Payment",message:"Receive the full payment for "+employee.name+"?",details:"Force Number: "+esc(employee.force_no)+"<br>Month: "+esc(month)+"<br><b>Amount: Rs "+money(r.total_due)+"</b>",confirmLabel:"Confirm Receive"});if(!approved)return;
+   const approved=await confirmAction({title:"Confirm Payment",message:"Receive the full payment for "+employee.name+"?",details:"Force Number: "+esc(employee.force_no)+"<br>Month: "+esc(month)+"<br>Payment Method: <b>"+esc(selectedPaymentMethod)+"</b><br><b>Amount: Rs "+money(r.total_due)+"</b>",confirmLabel:"Confirm Receive"});if(!approved)return;
    receive.disabled=true;
-   try{await post("/collections/"+r.id+"/receive",{payment_date:new Date().toISOString().slice(0,10),payment_method:"Cash"});host.remove();await collection();notify("Payment received successfully.")}
+   try{await post("/collections/"+r.id+"/receive",{payment_date:new Date().toISOString().slice(0,10),payment_method:selectedPaymentMethod});host.remove();await collection();notify("Payment received successfully.")}
    catch(e){const note=$("#pop-note");if(note)note.textContent=e.message;receive.disabled=false}
   };
   const reverse=$("#pop-reverse");if(reverse)reverse.onclick=()=>{
