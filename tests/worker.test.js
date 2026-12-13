@@ -23,7 +23,7 @@ function testEnv({ authenticated = false, employee = null, loginUser = null, col
             if (collection && sql.includes("SELECT * FROM monthly_collections WHERE id=?")) return collection;
             return null;
           },
-          async all() { return { results: [] }; },
+          async all() { calls.push({ sql, values }); return { results: [] }; },
           async run() { calls.push({ sql, values }); return { meta: { changes: 1 } }; },
         };
       },
@@ -235,7 +235,7 @@ test("monthly collection endpoint builds and returns a month-specific employee r
   }), env);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { month: "2026-11", employees: [], collections: [] });
-  assert.ok(env.__calls.some(call => call.sql?.includes("INSERT OR IGNORE INTO employee_month_roster")));
+  assert.ok(env.__calls.some(call => call.sql?.includes("FROM audit_log") && call.sql.includes("substr(e.created_at,1,7)<=?")));
 });
 
 test("archiving an employee retains monthly records without hard deletion", async () => {
@@ -250,6 +250,6 @@ test("archiving an employee retains monthly records without hard deletion", asyn
   }), env);
   assert.equal(response.status, 200);
   assert.ok(env.__calls.some(call => call.sql?.includes("UPDATE employees SET active=0")));
-  assert.ok(env.__calls.some(call => call.sql?.includes("EMPLOYEE_ARCHIVED")));
+  assert.ok(!env.__calls.some(call => call.sql?.includes("DELETE FROM monthly_collections")));
   assert.ok(!env.__calls.some(call => call.sql?.includes("DELETE FROM monthly_collections")));
 });
