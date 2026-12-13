@@ -235,7 +235,12 @@ test("monthly collection endpoint builds and returns a month-specific employee r
   }), env);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { month: "2026-11", employees: [], collections: [] });
-  assert.ok(env.__calls.some(call => call.sql?.includes("FROM audit_log") && call.sql.includes("substr(e.created_at,1,7)<=?")));
+  const rosterQuery = env.__calls.find(call => call.sql?.includes("SELECT e.id, e.force_no, e.name") && call.sql.includes("FROM employees e"));
+  assert.ok(rosterQuery);
+  assert.ok(rosterQuery.sql.includes("a.created_at < ?"));
+  assert.ok(rosterQuery.sql.includes("a.created_at >= ?"));
+  assert.ok(rosterQuery.sql.includes("ORDER BY a.created_at DESC, a.rowid DESC"));
+  assert.ok(rosterQuery.sql.includes("substr(e.created_at,1,7)<=?"));
 });
 
 test("archiving an employee retains monthly records without hard deletion", async () => {
@@ -251,4 +256,19 @@ test("archiving an employee retains monthly records without hard deletion", asyn
   assert.equal(response.status, 200);
   assert.ok(env.__calls.some(call => call.sql?.includes("UPDATE employees SET active=0")));
   assert.ok(!env.__calls.some(call => call.sql?.includes("DELETE FROM monthly_collections")));
+});
+
+
+test("current-month collection roster contains active employees only", async () => {
+  const currentMonth = new Date().toISOString().slice(0, 7);
+  const env = testEnv({ authenticated: true });
+  const response = await worker.fetch(new Request("https://tariq.example/api/collections?month=" + currentMonth, {
+    headers: { "Cookie": "__Host-tariq_session=test-session-token" },
+  }), env);
+  assert.equal(response.status, 200);
+  const rosterQuery = env.__calls.find(call => call.sql?.includes("SELECT e.id, e.force_no, e.name") && call.sql.includes("FROM employees e"));
+  assert.ok(rosterQuery);
+  assert.match(rosterQuery.sql, /WHERE e\.active=1 AND substr\(e\.created_at,1,7\)<=\?/);
+  assert.ok(!rosterQuery.sql.includes("FROM audit_log"));
+  assert.deepEqual(rosterQuery.values, [currentMonth, currentMonth]);
 });
