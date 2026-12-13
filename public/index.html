@@ -721,7 +721,7 @@ async function openCollectionPopup(employeeId){
   const receive=$("#pop-receive");if(receive)receive.onclick=async()=>{
    const approved=await confirmAction({title:"Confirm Payment",message:"Receive the full payment for "+employee.name+"?",details:"Force Number: "+esc(employee.force_no)+"<br>Month: "+esc(month)+"<br>Payment Method: <b>"+esc(selectedPaymentMethod)+"</b><br><b>Amount: Rs "+money(r.total_due)+"</b>",confirmLabel:"Confirm Receive",className:"collection-receive-confirm"});if(!approved)return;
    receive.disabled=true;
-   try{await post("/collections/"+r.id+"/receive",{payment_date:new Date().toISOString().slice(0,10),payment_method:selectedPaymentMethod});host.remove();await collection();notify("Payment received successfully.")}
+   try{await post("/collections/"+r.id+"/receive",{payment_method:selectedPaymentMethod});host.remove();await collection();notify("Payment received successfully.")}
    catch(e){const note=$("#pop-note");if(note)note.textContent=e.message;receive.disabled=false}
   };
   const reverse=$("#pop-reverse");if(reverse)reverse.onclick=()=>{
