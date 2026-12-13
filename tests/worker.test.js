@@ -167,7 +167,7 @@ test("Account receipt defaults payment date automatically and records Account me
   assert.deepEqual(await response.json(), { ok: true, message: "Full payment marked received." });
   const receiptBatch = env.__calls.find(call => call.batch)?.batch;
   assert.ok(receiptBatch);
-  assert.match(receiptBatch[0].values[0], /^\\d{4}-\\d{2}-\\d{2}$/);
+  assert.match(receiptBatch[0].values[0], /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(receiptBatch[0].values[1], "Account");
   assert.equal(receiptBatch[1].values[2], "Account");
 });
