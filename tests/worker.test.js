@@ -251,5 +251,4 @@ test("archiving an employee retains monthly records without hard deletion", asyn
   assert.equal(response.status, 200);
   assert.ok(env.__calls.some(call => call.sql?.includes("UPDATE employees SET active=0")));
   assert.ok(!env.__calls.some(call => call.sql?.includes("DELETE FROM monthly_collections")));
-  assert.ok(!env.__calls.some(call => call.sql?.includes("DELETE FROM monthly_collections")));
 });
