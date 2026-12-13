@@ -226,3 +226,32 @@ test("receipt reversal requires an exact typed confirmation and a reason", async
   assert.match((await response.json()).error, /REVERSE confirmation/);
 });
 
+
+
+test("monthly collection endpoint builds and returns a month-specific employee roster", async () => {
+  const env = testEnv({ authenticated: true });
+  const response = await worker.fetch(new Request("https://tariq.example/api/collections?month=2026-11", {
+    headers: { "Cookie": "__Host-tariq_session=test-session-token" },
+  }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { month: "2026-11", employees: [], collections: [] });
+  assert.ok(env.__calls.some(call => call.sql?.includes("INSERT OR IGNORE INTO employee_month_roster")));
+});
+
+test("archiving an employee records the archive date without deleting monthly records", async () => {
+  const employeeId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+  const env = testEnv({ authenticated: true });
+  const response = await worker.fetch(new Request("https://tariq.example/api/employees/" + employeeId, {
+    method: "DELETE",
+    headers: {
+      "Origin": "https://tariq.example",
+      "Cookie": "__Host-tariq_session=test-session-token",
+    },
+  }), env);
+  assert.equal(response.status, 200);
+  assert.ok(env.__calls.some(call =>
+    call.sql?.includes("UPDATE employees SET active=0") &&
+    call.sql.includes("archived_at=CURRENT_TIMESTAMP")
+  ));
+  assert.ok(!env.__calls.some(call => call.sql?.includes("DELETE FROM monthly_collections")));
+});
