@@ -509,8 +509,8 @@
 .collection-method-choice small{color:#8796a4;font-size:9px;font-weight:600}
 .collection-method-choice.selected[data-payment-method="Cash"]{border-color:#80c7a2;background:linear-gradient(145deg,#e7f8ee,#f7fcf9);box-shadow:inset 0 0 0 1px #b4e2c8,0 4px 12px rgba(31,126,83,.08)}
 .collection-method-choice.selected[data-payment-method="Cash"] .method-icon{background:#ccefdc;color:#176b4d}
-.collection-method-choice.selected[data-payment-method="Account"]{border-color:#9bb8e8;background:linear-gradient(145deg,#eaf1ff,#f8faff);box-shadow:inset 0 0 0 1px #c9d9f5,0 4px 12px rgba(58,101,170,.08)}
-.collection-method-choice.selected[data-payment-method="Account"] .method-icon{background:#d8e5fb;color:#315f9f}
+.collection-method-choice.selected[data-payment-method="Bank Transfer"]{border-color:#9bb8e8;background:linear-gradient(145deg,#eaf1ff,#f8faff);box-shadow:inset 0 0 0 1px #c9d9f5,0 4px 12px rgba(58,101,170,.08)}
+.collection-method-choice.selected[data-payment-method="Bank Transfer"] .method-icon{background:#d8e5fb;color:#315f9f}
 .collection-method-saved{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 12px;padding:12px 14px;border:1px solid #dce8ee;border-radius:11px;background:#f6f9fc;color:#62788c;font-size:11px;font-weight:700}
 .collection-method-saved strong{color:#23435c;font-size:12px}
 .collection-payment-modal #pop-note{min-height:18px;margin:12px 0 0;color:#8292a0;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
@@ -694,7 +694,7 @@ async function openCollectionPopup(employeeId){
  let d=await api("/collections?month="+month),record=(d.collections||[]).find(r=>r.employee_id===employeeId)||null,initialError="";
  if(!record&&["IN","OUT"].includes(employee.living_status)){try{await post("/collections",{employee_id:employeeId,month_key:month,leave_days:0});d=await api("/collections?month="+month);record=(d.collections||[]).find(r=>r.employee_id===employeeId)||null}catch(e){initialError=e.message}}
  const host=document.createElement("div");host.id="collection-modal";host.className="modalback collection-payment-backdrop";
- let selectedPaymentMethod=record?.payment_method==="Account"?"Account":"Cash";
+ let selectedPaymentMethod=record?.payment_method==="Bank Transfer"?"Bank Transfer":"Cash";
  function draw(){
   const r=record||{},isPaid=r.payment_status==="PAID";
   host.innerHTML='<div class="modal collection-payment-modal" role="dialog" aria-modal="true"><h2>'+esc(employee.name)+(isPaid?' <span class="pill" style="font-size:10px;vertical-align:middle">Paid</span>':'')+'</h2><div class="muted">'+esc(employee.force_no)+' · '+esc(employee.rank)+' · '+esc(month)+'</div>'+
@@ -704,7 +704,7 @@ async function openCollectionPopup(employeeId){
   '<div class="amountline"><span>Leave Deduction</span><b>Rs '+money(r.leave_deduction)+'</b></div>'+
   '<div class="amountline"><span>Mess / Ration</span><b>Rs '+money(r.mess_amount)+'</b></div>'+
   '<div class="amountline total"><span>Total Amount</span><span>Rs '+money(r.total_due)+'</span></div>'+
-  (isPaid?'<div class="collection-method-saved"><span>Payment received via</span><strong>'+esc(r.payment_method||"Not recorded")+'</strong></div>':'<div class="collection-method"><div class="collection-method-head"><span>Payment Method</span><small>Select how payment was received</small></div><div class="collection-method-options"><button type="button" class="collection-method-choice '+(selectedPaymentMethod==="Cash"?"selected":"")+'" data-payment-method="Cash" aria-pressed="'+(selectedPaymentMethod==="Cash")+'"><span class="method-icon">₨</span><span class="method-copy"><strong>Cash</strong><small>Received in cash</small></span></button><button type="button" class="collection-method-choice '+(selectedPaymentMethod==="Account"?"selected":"")+'" data-payment-method="Account" aria-pressed="'+(selectedPaymentMethod==="Account")+'"><span class="method-icon">▤</span><span class="method-copy"><strong>Account</strong><small>Received in account</small></span></button></div></div>')+
+  (isPaid?'<div class="collection-method-saved"><span>Payment received via</span><strong>'+esc(r.payment_method||"Not recorded")+'</strong></div>':'<div class="collection-method"><div class="collection-method-head"><span>Payment Method</span><small>Select how payment was received</small></div><div class="collection-method-options"><button type="button" class="collection-method-choice '+(selectedPaymentMethod==="Cash"?"selected":"")+'" data-payment-method="Cash" aria-pressed="'+(selectedPaymentMethod==="Cash")+'"><span class="method-icon">₨</span><span class="method-copy"><strong>Cash</strong><small>Received in cash</small></span></button><button type="button" class="collection-method-choice '+(selectedPaymentMethod==="Bank Transfer"?"selected":"")+'" data-payment-method="Bank Transfer" aria-pressed="'+(selectedPaymentMethod==="Bank Transfer")+'"><span class="method-icon">▤</span><span class="method-copy"><strong>Bank Transfer</strong><small>Received through bank</small></span></button></div></div>')+
   '<p class="muted" id="pop-note">'+(r&&r.last_reversal_reason?"Previous receipt reversed: "+esc(r.last_reversal_reason):(r?"Amount saved for this month.":esc(initialError||"Enter leave days and select Calculate Amount.")))+'</p><div class="modalactions"><button id="pop-close" class="btn">Close</button>'+
   (!isPaid?'<button id="pop-calc" class="btn">'+(r?'Update Amount':'Calculate Amount')+'</button>':'')+
   (r&&!isPaid?'<button id="pop-receive" class="btn primary">Receive</button>':'')+(isPaid?'<button id="pop-reverse" class="btn" style="border-color:#b42318;color:#b42318">Reverse Receipt</button>':'')+'</div></div>';
