@@ -536,6 +536,25 @@
 .collection-receive-confirm .modalactions [data-confirm-ok]{border:1px solid #176b57;background:linear-gradient(135deg,#21835f,#145b45);color:#fff;box-shadow:0 5px 13px rgba(23,107,87,.18)}
 .collection-receive-confirm .modalactions [data-confirm-cancel]{border:1px solid #cbd8e7;background:linear-gradient(110deg,#edf3fc,#f5f0ff);color:#365b8b}
 @media(max-width:560px){.collection-receive-confirm{padding:10px}.collection-receive-confirm .modal{border-radius:16px}.collection-receive-confirm .modal h2{padding:18px 17px 12px;font-size:19px}.collection-receive-confirm .confirm-message{padding:15px 17px 7px}.collection-receive-confirm .confirm-details{margin:8px 17px 15px;padding:11px 12px}.collection-receive-confirm .modalactions{padding:13px 17px 16px}.collection-receive-confirm .modalactions .btn{flex:1}}
+
+
+/* Collection summary — compact dashboard-sized finance cards */
+.collection-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0 16px}
+.collection-summary-card{position:relative;display:flex;align-items:center;gap:8px;min-width:0;min-height:64px;padding:8px 9px;border:1px solid transparent;border-radius:11px;overflow:hidden;box-shadow:0 3px 10px rgba(18,42,63,.08)}
+.collection-summary-card>div{min-width:0}
+.collection-summary-card label{display:block;color:rgba(255,255,255,.84);font-size:9px;font-weight:750;line-height:1.25;letter-spacing:.01em}
+.collection-summary-card strong{display:block;margin-top:4px;color:#fff;font-size:16px;font-weight:850;line-height:1.1;letter-spacing:-.025em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.collection-summary-icon{display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:rgba(255,255,255,.14);color:#fff;font-size:13px;font-weight:850}
+.csc-total{background:linear-gradient(135deg,#287f83,#17636e);border-color:#287f83}
+.csc-paid{background:linear-gradient(135deg,#23845e,#176447);border-color:#23845e}
+.csc-unpaid{background:linear-gradient(135deg,#b77a25,#8d5c18);border-color:#b77a25}
+.csc-received{background:linear-gradient(135deg,#3e70a8,#315687);border-color:#3e70a8}
+.csc-cash{grid-column:span 2;background:linear-gradient(135deg,#32866d,#23634f);border-color:#32866d}
+.csc-bank{grid-column:span 2;background:linear-gradient(135deg,#6659a5,#4d4382);border-color:#6659a5}
+@media(max-width:800px){.collection-summary-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:11px 0 14px}.collection-summary-card{min-height:61px;padding:7px 6px;gap:5px;border-radius:10px}.collection-summary-card label{font-size:8px}.collection-summary-card strong{font-size:14px}.collection-summary-icon{width:23px;height:23px;flex-basis:23px;font-size:11px}}
+@media(max-width:430px){.collection-summary-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:65px;padding:6px}.collection-summary-card>div{width:100%}.collection-summary-card label{font-size:8px}.collection-summary-card strong{font-size:13px;margin-top:3px}.collection-summary-icon{width:20px;height:20px;flex-basis:20px;font-size:10px;border-radius:6px}}
+@media(max-width:360px){.collection-summary-grid{gap:5px}.collection-summary-card{padding:5px}.collection-summary-card label{font-size:7px}.collection-summary-card strong{font-size:12px}}
+
 </style></head><body><div id="app"><div id="app-loading" role="status" aria-live="polite"><div class="loading-card"><div class="loading-emblem" aria-hidden="true">TC</div><div class="loading-title">TARIQ COY</div><div class="loading-subtitle">Personnel Record Management System</div><div class="loading-track" aria-hidden="true"></div></div></div></div>
 <script>
 const $=s=>document.querySelector(s);let user=null,employees=[],page="Dashboard",month=new Date().toISOString().slice(0,7);
@@ -662,13 +681,15 @@ async function collection(){
  const sorted=rankSorted(employees);
  const paid=sorted.filter(e=>byId.get(e.id)?.payment_status==="PAID").length;
  const received=sorted.reduce((sum,e)=>{const r=byId.get(e.id);return sum+(r&&r.payment_status==="PAID"?Number(r.total_due||0):0)},0);
+ const cashReceived=sorted.reduce((sum,e)=>{const r=byId.get(e.id);return sum+(r&&r.payment_status==="PAID"&&r.payment_method==="Cash"?Number(r.total_due||0):0)},0);
+ const bankTransferReceived=sorted.reduce((sum,e)=>{const r=byId.get(e.id);return sum+(r&&r.payment_status==="PAID"&&r.payment_method==="Bank Transfer"?Number(r.total_due||0):0)},0);
  const cards=sorted.map((e,i)=>{
   const r=byId.get(e.id),isPaid=!!(r&&r.payment_status==="PAID");
   const receivedAmount=isPaid?Number(r.total_due||0):0;
   return '<div class="employee-card" role="button" tabindex="0" data-collect="'+esc(e.id)+'" data-name="'+esc((e.name||"").toLowerCase())+'" aria-label="Open collection for '+esc(e.name)+'"><span class="employee-sr">'+(i+1).toString().padStart(2,"0")+'</span><span class="employee-insignia">'+rankInsignia(e.rank)+'</span><span class="employee-copy"><span class="employee-name-line"><span class="employee-name">'+esc(e.name||"Unnamed employee")+'</span>'+employeeStatus(e.living_status)+'<span class="pill '+(isPaid?'':'status-unpaid')+'" style="padding:3px 7px;font-size:9px">'+(isPaid?'Paid':'Unpaid')+'</span></span><span class="employee-meta"><span class="employee-rank">'+esc(e.rank||"—")+'</span><span class="employee-force">'+esc(e.force_no||"No force number")+'</span><span>Received: Rs '+money(receivedAmount)+'</span></span></span><span class="employee-arrow" aria-hidden="true">›</span></div>';
  }).join("");
  layout(title("Monthly Collection","Select an employee card to view the amount and receive payment",'<input id="month" class="field" type="month" value="'+month+'">')+
- '<div class="cards"><div class="card"><label>Total Employees</label><strong>'+sorted.length+'</strong></div><div class="card"><label>Paid</label><strong>'+paid+'</strong></div><div class="card"><label>Unpaid</label><strong>'+(sorted.length-paid)+'</strong></div><div class="card"><label>Total Received Amount</label><strong>Rs '+money(received)+'</strong></div></div>'+
+ '<div class="collection-summary-grid"><div class="collection-summary-card csc-total"><span class="collection-summary-icon">▦</span><div><label>Total Employee</label><strong>'+sorted.length+'</strong></div></div><div class="collection-summary-card csc-paid"><span class="collection-summary-icon">✓</span><div><label>Paid</label><strong>'+paid+'</strong></div></div><div class="collection-summary-card csc-unpaid"><span class="collection-summary-icon">◷</span><div><label>Unpaid</label><strong>'+(sorted.length-paid)+'</strong></div></div><div class="collection-summary-card csc-received"><span class="collection-summary-icon">↗</span><div><label>Total Amount</label><strong>Rs '+money(received)+'</strong></div></div><div class="collection-summary-card csc-cash"><span class="collection-summary-icon">₨</span><div><label>Cash Amount</label><strong>Rs '+money(cashReceived)+'</strong></div></div><div class="collection-summary-card csc-bank"><span class="collection-summary-icon">▤</span><div><label>Bank Amount</label><strong>Rs '+money(bankTransferReceived)+'</strong></div></div></div>'+
  '<section class="employee-register"><div class="employee-register-head"><div><div class="employee-register-title">Monthly Employee Collection <span style="color:#8a98a6;font-weight:650">('+sorted.length+')</span></div><div class="employee-register-sub">Personnel directory · Select an employee to view collection details</div></div></div><div class="employee-register-tools"><div class="employee-search-wrap"><span class="employee-search-icon" aria-hidden="true">⌕</span><input id="collection-search" class="employee-search" type="search" placeholder="Search employee name…" autocomplete="off" aria-label="Search collection employees"></div><span id="collection-count" class="employee-count">'+sorted.length+' records</span></div><div id="collection-employee-list" class="employee-list">'+cards+'<div id="collection-empty" class="employee-empty" hidden>No employees match your search.</div></div></section>');
  $("#month").onchange=e=>{month=e.target.value;render()};
  const search=$("#collection-search"),list=$("#collection-employee-list"),count=$("#collection-count"),empty=$("#collection-empty");
