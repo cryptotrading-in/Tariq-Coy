@@ -19,7 +19,7 @@ function testEnv({ authenticated = false, employee = null, loginUser = null, col
               return { id: "admin-1", username: "admin", role: "admin", session_id: "session-1" };
             }
             if (sql.includes("SELECT * FROM app_users WHERE username=? AND active=1")) return loginUser;
-            if (employee && sql.includes("FROM employees WHERE id=? AND active=1")) return employee;
+            if (employee && sql.includes("FROM employees e WHERE e.id=?")) return employee;
             if (collection && sql.includes("SELECT * FROM monthly_collections WHERE id=?")) return collection;
             return null;
           },
