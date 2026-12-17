@@ -20,7 +20,7 @@ test("Runway duty starts on Tuesday and spans 15 inclusive calendar days", () =>
 
 test("main application inline script parses after adding Runway Duties UI", () => {
   const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
-  const scripts = [...html.matchAll(/<script[^>]*>([\s\\S]*?)<\/script>/g)].map(match => match[1]);
+  const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(match => match[1]);
   const appScript = scripts.find(script => script.includes("function runwayDuties"));
   assert.ok(appScript, "Runway Duties application script should be present");
   assert.doesNotThrow(() => new vm.Script(appScript));
