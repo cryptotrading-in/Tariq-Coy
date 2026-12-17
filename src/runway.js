@@ -7,17 +7,17 @@ function json(data, status = 200) {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 }
-function validDate(value) {
+export function validDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const d = new Date(value + "T00:00:00Z");
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
 }
-function addDays(value, days) {
+export function addDays(value, days) {
   const d = new Date(value + "T00:00:00Z");
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
-function isTuesday(value) { return new Date(value + "T00:00:00Z").getUTCDay() === 2; }
+export function isTuesday(value) { return new Date(value + "T00:00:00Z").getUTCDay() === 2; }
 function id() { return crypto.randomUUID(); }
 async function readBody(request) {
   try { return await request.json(); } catch { return null; }
