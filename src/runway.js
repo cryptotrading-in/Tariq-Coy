@@ -116,7 +116,7 @@ export async function handleRunwayApi(request, env, user, url) {
     if (includeInsp) slots.push({ key:"insp", label:"Optional INSP", ranks:["INSP"] });
     for (const slot of slots) {
       const { selected:person, skipped } = await selectAvailable(env.DB, slot.ranks, start, end, chosen, slot.key);
-      for (const p of skipped) skippedRows.push({ employee_id:p.id, slot_key:slot.key, reason:"Recorded leave overlaps this duty period" });
+      for (const p of skipped) { skippedRows.push({ employee_id:p.id, slot_key:slot.key, reason:"Recorded leave overlaps this duty period" }); chosen.add(p.id); }
       if (!person) return json({ error: "Not enough available employees for " + slot.label + ". No duty was saved." }, 409);
       chosen.add(person.id);
       selected.push({ ...slot, person });
