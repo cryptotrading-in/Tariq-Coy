@@ -157,7 +157,6 @@ export async function handleRunwayApi(request, env, user, url) {
     const current = await env.DB.prepare("SELECT employee_id FROM runway_duty_assignments WHERE duty_id=?").bind(dutyId).all();
     const skipped = await env.DB.prepare("SELECT employee_id FROM runway_duty_skips WHERE duty_id=?").bind(dutyId).all();
     const already = new Set([...(current.results || []).map(x=>x.employee_id), ...(skipped.results || []).map(x=>x.employee_id)]);
-    already.delete(assignment.employee_id);
     const { selected:replacement, skipped:recordedLeave } = await selectAvailable(env.DB,ranks,duty.start_date,duty.end_date,already,assignment.slot_key);
     if (!replacement) return json({ error: "No eligible replacement is currently available for this duty." }, 409);
     const statements = [
