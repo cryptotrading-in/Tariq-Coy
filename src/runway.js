@@ -68,6 +68,18 @@ async function assignmentsFor(db, dutyId) {
   `).bind(dutyId).all();
   return rows.results || [];
 }
+async function skipsFor(db, dutyId) {
+  const rows = await db.prepare(`
+    SELECT s.employee_id, s.slot_key, s.reason, e.force_no, e.rank, e.name
+    FROM runway_duty_skips s JOIN employees e ON e.id=s.employee_id
+    WHERE s.duty_id=? ORDER BY s.created_at, s.rowid
+  `).bind(dutyId).all();
+  return rows.results || [];
+}
+async function writeAudit(db, userId, action, entityId, details) {
+  await db.prepare("INSERT INTO audit_log (id,user_id,action,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)")
+    .bind(id(), userId, action, "runway_duty", entityId, JSON.stringify(details)).run();
+}
 export async function handleRunwayApi(request, env, user, url) {
   const path = url.pathname;
   if (path.startsWith("/api/runway/")) {
@@ -79,7 +91,7 @@ export async function handleRunwayApi(request, env, user, url) {
   if (path === "/api/runway/duties" && request.method === "GET") {
     const duties = await env.DB.prepare("SELECT * FROM runway_duties ORDER BY start_date DESC LIMIT 250").all();
     const result = [];
-    for (const duty of duties.results || []) result.push({ ...duty, assignments: await assignmentsFor(env.DB, duty.id) });
+    for (const duty of duties.results || []) result.push({ ...duty, assignments: await assignmentsFor(env.DB, duty.id), skips: await skipsFor(env.DB, duty.id) });
     return json({ duties: result });
   }
   if (path === "/api/runway/duties" && request.method === "POST") {
@@ -126,7 +138,8 @@ export async function handleRunwayApi(request, env, user, url) {
       throw e;
     }
     const duty = await env.DB.prepare("SELECT * FROM runway_duties WHERE id=?").bind(dutyId).first();
-    return json({ duty: { ...duty, assignments: await assignmentsFor(env.DB,dutyId) } }, 201);
+    await writeAudit(env.DB,user.id,"RUNWAY_DUTY_GENERATED",dutyId,{duty_no:dutyNo,start_date:start,end_date:end,include_insp:includeInsp});
+    return json({ duty: { ...duty, assignments: await assignmentsFor(env.DB,dutyId), skips: await skipsFor(env.DB,dutyId) } }, 201);
   }
   const replaceMatch = path.match(/^\/api\/runway\/duties\/([a-f0-9-]+)\/replace$/i);
   if (replaceMatch && request.method === "POST") {
@@ -140,19 +153,25 @@ export async function handleRunwayApi(request, env, user, url) {
     if (!duty) return json({ error: "Duty record not found." }, 404);
     const assignment = await env.DB.prepare("SELECT * FROM runway_duty_assignments WHERE id=? AND duty_id=?").bind(assignmentId,dutyId).first();
     if (!assignment) return json({ error: "Duty assignment not found." }, 404);
-    if (assignment.leave_declared) return json({ error: "This assignment has already been replaced." }, 409);
     const ranks = assignment.slot_key === "senior" ? SENIOR_RANKS : assignment.slot_key.startsWith("junior_") ? JUNIOR_RANKS : ["INSP"];
     const current = await env.DB.prepare("SELECT employee_id FROM runway_duty_assignments WHERE duty_id=?").bind(dutyId).all();
-    const already = new Set((current.results || []).map(x=>x.employee_id));
+    const skipped = await env.DB.prepare("SELECT employee_id FROM runway_duty_skips WHERE duty_id=?").bind(dutyId).all();
+    const already = new Set([...(current.results || []).map(x=>x.employee_id), ...(skipped.results || []).map(x=>x.employee_id)]);
     already.delete(assignment.employee_id);
-    const { selected:replacement } = await selectAvailable(env.DB,ranks,duty.start_date,duty.end_date,already,assignment.slot_key);
+    const { selected:replacement, skipped:recordedLeave } = await selectAvailable(env.DB,ranks,duty.start_date,duty.end_date,already,assignment.slot_key);
     if (!replacement) return json({ error: "No eligible replacement is currently available for this duty." }, 409);
-    const update = await env.DB.prepare("UPDATE runway_duty_assignments SET employee_id=?, original_employee_id=?, leave_declared=1, leave_note=? WHERE id=? AND duty_id=? AND leave_declared=0")
-      .bind(replacement.id,assignment.employee_id,reason,assignmentId,dutyId).run();
-    if (!update.meta?.changes) return json({ error: "Assignment changed in another session. Refresh and try again." }, 409);
-    await env.DB.prepare("INSERT INTO runway_duty_skips (id,duty_id,employee_id,slot_key,reason) VALUES (?,?,?,?,?)")
-      .bind(id(),dutyId,assignment.employee_id,assignment.slot_key,reason).run();
-    return json({ duty: { ...duty, assignments: await assignmentsFor(env.DB,dutyId) } });
+    const statements = [
+      env.DB.prepare("UPDATE runway_duty_assignments SET employee_id=?, original_employee_id=COALESCE(original_employee_id,employee_id), leave_declared=1, leave_note=CASE WHEN leave_note='' THEN ? ELSE leave_note || '; ' || ? END WHERE id=? AND duty_id=?")
+        .bind(replacement.id,reason,reason,assignmentId,dutyId),
+      env.DB.prepare("INSERT INTO runway_duty_skips (id,duty_id,employee_id,slot_key,reason) VALUES (?,?,?,?,?)")
+        .bind(id(),dutyId,assignment.employee_id,assignment.slot_key,reason),
+      ...recordedLeave.map(p=>env.DB.prepare("INSERT INTO runway_duty_skips (id,duty_id,employee_id,slot_key,reason) VALUES (?,?,?,?,?)")
+        .bind(id(),dutyId,p.id,assignment.slot_key,"Recorded leave overlaps this duty period")),
+    ];
+    const result = await env.DB.batch(statements);
+    if (!result[0]?.meta?.changes) return json({ error: "Assignment changed in another session. Refresh and try again." }, 409);
+    await writeAudit(env.DB,user.id,"RUNWAY_DUTY_REPLACED",dutyId,{slot_key:assignment.slot_key,skipped_employee_id:assignment.employee_id,replacement_employee_id:replacement.id,reason});
+    return json({ duty: { ...duty, assignments: await assignmentsFor(env.DB,dutyId), skips: await skipsFor(env.DB,dutyId) } });
   }
   if (path === "/api/runway/reports" && request.method === "GET") {
     const from = url.searchParams.get("from");
