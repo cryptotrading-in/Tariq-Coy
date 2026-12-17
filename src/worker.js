@@ -1,4 +1,5 @@
 import { calculateMess, roundMoney, sortByRankAndForceNo, daysInMonth } from "./lib/calculations.js";
+import { handleRunwayApi } from "./runway.js";
 
 const COOKIE_NAME = "__Host-tariq_session";
 const PBKDF2_ITERATIONS = 100000;
@@ -215,6 +216,9 @@ async function handle(request, env) {
 
   const user = await currentUser(request, env);
   if (!user) return json({ error: "Authentication required" }, 401);
+
+  const runwayResponse = await handleRunwayApi(request, env, user, url);
+  if (runwayResponse) return runwayResponse;
 
   if (path === "/api/employees" && request.method === "GET") {
     const rows = await env.DB.prepare("SELECT * FROM employees WHERE active=1").all();
