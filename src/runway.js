@@ -84,9 +84,12 @@ export async function handleRunwayApi(request, env, user, url) {
   const path = url.pathname;
   if (path.startsWith("/api/runway/")) {
     try { await env.DB.prepare("SELECT 1 FROM runway_duties LIMIT 1").first(); }
-    catch { return request.method === "GET" && (path === "/api/runway/duties" || path === "/api/runway/reports")
-      ? json({ duties: [], rows: [], employee_summary: [], migration_pending: true })
-      : json({ error: "Runway Duties storage migration is not applied yet. This preview can be reviewed, but generation becomes active after the migration is deployed." }, 503); }
+    catch (error) {
+      if (!/no such table/i.test(String(error?.message || error))) throw error;
+      return request.method === "GET" && (path === "/api/runway/duties" || path === "/api/runway/reports")
+        ? json({ duties: [], rows: [], employee_summary: [], migration_pending: true })
+        : json({ error: "Runway Duties storage migration is not applied yet. This preview can be reviewed, but generation becomes active after the migration is deployed." }, 503);
+    }
   }
   if (path === "/api/runway/duties" && request.method === "GET") {
     const duties = await env.DB.prepare("SELECT * FROM runway_duties ORDER BY start_date DESC LIMIT 250").all();
